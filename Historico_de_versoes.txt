@@ -1,0 +1,20 @@
+HISTORICO DE VERSOES - ANALISADOR DE TRIBUTOS RECOLHIDOS (DARF/DAS) HEC
+=========================================================================
+
+v01.0 - 11/08/2026
+- Primeira versao. Reforma completa do antigo "analisador_pdf" (que
+  dependia de uma API do Gemini) para um motor 100% local baseado em
+  regex, sem depender de servicos externos.
+- Le PDFs de Comprovante de Arrecadacao (DARF e DAS/Simples Nacional),
+  inclusive relatorios com varios comprovantes no mesmo arquivo (um
+  por pagina).
+- Extrai, por codigo de tributo, no campo "Composicao do Documento de
+  Arrecadacao": codigo, descricao, valor principal, multa e juros.
+- Soma Principal + Multa + Juros e confere automaticamente contra o
+  total que o proprio documento informa naquela linha (tolerancia de
+  R$ 0,01). Linhas divergentes aparecem destacadas em vermelho.
+- Traz tambem a competencia (ou periodo de apuracao, conforme o
+  rotulo do documento), a data de vencimento, o numero do documento e
+  a data de arrecadacao (paga), extraida do rodape da folha.
+- Testado com layouts de 2021 (sem multa/juros) e 2025/2026 (com
+  multa e juros preenchidos, DAS com varios codigos por documento).

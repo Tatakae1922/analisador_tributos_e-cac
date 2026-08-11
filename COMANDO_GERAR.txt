@@ -1,0 +1,53 @@
+====================================================================
+  COMANDOS PARA GERAR O EXECUTAVEL - ANALISADOR DE TRIBUTOS HEC
+  Copie a linha inteira e cole no terminal (botao direito do mouse)
+====================================================================
+
+O JEITO MAIS FACIL: rode ATUALIZAR.bat (pergunta a versao sozinho,
+gera o executavel, testa e ja sobe pro GitHub). Os comandos abaixo sao
+para quando voce quer rodar manualmente ou fora do fluxo do .bat.
+
+Troque X.Y pelo numero da versao (ex.: 01.1) em todos os comandos.
+
+
+OPCAO RAPIDA  (RECOMENDADA - abre em poucos segundos)
+------------------------------------------------------
+Gera uma PASTA. Distribua a pasta inteira.
+
+python -m PyInstaller --onedir --windowed --name AnalisadorTributos_HEC_vX.Y --icon logo_hec.ico --add-data "logo.png;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
+
+Resultado:  dist\AnalisadorTributos_HEC_vX.Y\AnalisadorTributos_HEC_vX.Y.exe
+
+
+OPCAO ARQUIVO UNICO  (mais facil de enviar, porem LENTA para abrir)
+----------------------------------------------------------------------
+Gera UM arquivo.
+
+python -m PyInstaller --onefile --windowed --name AnalisadorTributos_HEC_vX.Y --icon logo_hec.ico --add-data "logo.png;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
+
+Resultado:  dist\AnalisadorTributos_HEC_vX.Y.exe
+
+
+VERSAO DE DIAGNOSTICO  (quando o programa abre e fecha sozinho)
+---------------------------------------------------------------
+Sem --windowed, a janela preta fica aberta mostrando o erro.
+
+python -m PyInstaller --onedir --name Teste --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos AnalisadorTributosHEC.py
+
+
+LIMPAR OS TEMPORARIOS  (opcional, depois de gerar)
+--------------------------------------------------
+rmdir /s /q build
+del AnalisadorTributos_HEC_vX.Y.spec
+
+NAO APAGUE a pasta dist - e onde esta o programa.
+
+
+SE O PROGRAMA DEMORAR MUITO PRA ABRIR (mais de alguns segundos)
+-----------------------------------------------------------------
+Os --exclude-module acima ja tiram bibliotecas pesadas nao usadas —
+isso sozinho quase sempre resolve. Se AINDA assim demorar muito, o
+culpado quase certo e o ANTIVIRUS escaneando os arquivos da pasta
+_internal toda vez que o programa abre. Solucao: no antivirus da
+empresa, adicione uma EXCECAO para a pasta onde o programa fica
+instalado (ex.: pasta no servidor ou em C:\AnalisadorTributosHEC).
