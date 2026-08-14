@@ -1,6 +1,14 @@
 HISTORICO DE VERSOES - ANALISADOR DE TRIBUTOS RECOLHIDOS (DARF/DAS) HEC
 =========================================================================
 
+v01.1 - 14/08/2026
+- Interface reconstruida sobre o DESIGN_BASE_HEC.py (base de design
+  padrao reaproveitavel entre os programas HEC): tema claro/escuro com
+  troca ao vivo (sem reiniciar), logo em alta resolucao no menu lateral
+  e icone da janela/barra de tarefas, paleta e tipografia padronizadas.
+- Logo atualizada para a versao em alta resolucao (872x640, a mesma
+  usada no Conciliador HEC).
+
 v01.0 - 11/08/2026
 - Primeira versao. Reforma completa do antigo "analisador_pdf" (que
   dependia de uma API do Gemini) para um motor 100% local baseado em

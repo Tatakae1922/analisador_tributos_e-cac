@@ -14,6 +14,9 @@ que o proprio documento informa. Tambem traz a competencia (ou
 periodo de apuracao), a data de vencimento, o numero do documento e a
 data de arrecadacao (paga).
 
+Interface construida sobre o DESIGN_BASE_HEC.py (menu lateral com
+logo, tema claro/escuro com troca ao vivo, paleta padrao HEC).
+
 INSTALACAO (se for rodar o .py direto, sem o executavel)
 ----------------------------------------------------------
     pip install pdfplumber pandas openpyxl customtkinter pillow
@@ -21,7 +24,6 @@ INSTALACAO (se for rodar o .py direto, sem o executavel)
 """
 
 import os
-import sys
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +31,7 @@ from pathlib import Path
 import customtkinter as ctk
 from tkinter import ttk, filedialog, messagebox
 
+import DESIGN_BASE_HEC as design
 from motor_tributos import analisar_pdf, COLUNAS_EXCEL
 
 try:
@@ -37,41 +40,7 @@ try:
 except ImportError:
     HAS_PANDAS = False
 
-try:
-    from PIL import Image
-    PIL_OK = True
-except ImportError:
-    PIL_OK = False
-
-
-def _caminho_recurso(nome_arquivo: str) -> str:
-    """Resolve o caminho de um arquivo (ex.: logo.png) tanto rodando o
-    .py direto quanto empacotado pelo PyInstaller (onedir/onefile)."""
-    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(base, nome_arquivo)
-
-
-# ====================================================================
-# IDENTIDADE VISUAL — mesma paleta usada no Conciliador HEC e no
-# Analisador de Retencoes (extraida da logo: globo verde-azulado)
-# ====================================================================
-VERDE_HEC       = "#00926E"
-VERDE_ESCURO    = "#00674E"
-VERDE_CLARO     = "#E3F3EE"
-CINZA_HEC       = "#9A9A9C"
-CINZA_ESCURO    = "#5A5A5C"
-COR_FUNDO       = "#101214"
-COR_FUNDO_MENU  = "#181B1E"
-COR_CARD        = "#1C1F22"
-COR_CARD_ATIVO  = "#153029"
-COR_BORDA       = "#2B2F33"
-COR_TEXTO       = "#FFFFFF"
-COR_MUTED       = "#9AA0A6"
-COR_ERRO        = "#C00000"
-COR_ALERTA      = "#E08A00"
-
-FONTE = "Calibri"
-NOME_ESCRITORIO = "HEC ASSESSORIA CONTABIL S/S LTDA."
+design.VERSAO_PROGRAMA = "v01.1"
 
 COLUNAS_TABELA = [
     ("arquivo", "Arquivo", 150),
@@ -91,156 +60,125 @@ COLUNAS_TABELA = [
 ]
 
 
-class App(ctk.CTk):
+class App(design.App):
+    NOME_PROGRAMA_MENU = ("ANALISADOR DE", "TRIBUTOS")
+    SUBTITULO_MENU = "DARF · DAS\nSimples Nacional"
+
     def __init__(self):
-        super().__init__()
-        ctk.set_appearance_mode("Dark")
-        ctk.set_default_color_theme("green")
-
-        self.title("Analisador de Tributos Recolhidos (DARF/DAS) — HEC Assessoria Contabil")
-        self.geometry("1360x820")
-        self.minsize(1100, 640)
-        self.configure(fg_color=COR_FUNDO)
-
         self._arquivos: list[Path] = []
         self._resultados: list[dict] = []
-        self._logo_img = None
-
-        self._build_menu()
-        self._build_area_principal()
-
-    # ---------------------------------------------------------------
-    def _build_menu(self):
-        m = ctk.CTkFrame(self, width=225, corner_radius=0, fg_color=COR_FUNDO_MENU)
-        m.pack(side="left", fill="y")
-        m.pack_propagate(False)
-
-        if PIL_OK:
-            try:
-                im = Image.open(_caminho_recurso("logo.png"))
-                ctk.CTkLabel(m, image=ctk.CTkImage(im, im, size=(120, 120)),
-                             text="").pack(pady=(28, 10))
-                self._logo_img = im
-            except Exception:
-                ctk.CTkLabel(m, text="HEC", font=ctk.CTkFont(FONTE, 40, "bold"),
-                             text_color=VERDE_HEC).pack(pady=(40, 10))
-        else:
-            ctk.CTkLabel(m, text="HEC", font=ctk.CTkFont(FONTE, 40, "bold"),
-                         text_color=VERDE_HEC).pack(pady=(40, 10))
-
-        ctk.CTkLabel(m, text="ANALISADOR DE", font=ctk.CTkFont(FONTE, 16, "bold"),
-                     text_color=COR_TEXTO).pack()
-        ctk.CTkLabel(m, text="TRIBUTOS RECOLHIDOS", font=ctk.CTkFont(FONTE, 15, "bold"),
-                     text_color=VERDE_HEC, wraplength=190, justify="center").pack(pady=(0, 4))
-        ctk.CTkLabel(m, text="DARF · DAS\nSimples Nacional",
-                     font=ctk.CTkFont(FONTE, 11), text_color=COR_MUTED,
-                     justify="center").pack(pady=(0, 20))
-
-        self._lbl_resumo_menu = ctk.CTkLabel(
-            m, text="Nenhum arquivo\nanexado ainda.", font=ctk.CTkFont(FONTE, 11),
-            text_color=COR_MUTED, justify="left")
-        self._lbl_resumo_menu.pack(padx=18, anchor="w")
-
-        ctk.CTkLabel(m, text=NOME_ESCRITORIO, font=ctk.CTkFont(FONTE, 9),
-                     text_color=CINZA_HEC, wraplength=190,
-                     justify="center").pack(side="bottom", pady=16)
+        self._pasta_exportacao = None
+        self._last_export_path = None
+        super().__init__()
+        self.geometry("1360x820")
+        self.minsize(1100, 640)
 
     # ---------------------------------------------------------------
     def _build_area_principal(self):
-        area = ctk.CTkFrame(self, fg_color=COR_FUNDO)
+        area = ctk.CTkFrame(self, fg_color=design.COR_FUNDO)
         area.pack(side="left", fill="both", expand=True, padx=22, pady=20)
 
-        # --- card de anexos -------------------------------------------------
-        card1 = ctk.CTkFrame(area, fg_color=COR_CARD, border_color=COR_BORDA,
-                              border_width=1, corner_radius=10)
-        card1.pack(fill="x", pady=(0, 14))
-        ctk.CTkLabel(card1, text="1.  Anexe os PDFs de Comprovante de Arrecadacao",
-                     font=ctk.CTkFont(FONTE, 14, "bold"),
-                     text_color=COR_TEXTO).pack(anchor="w", padx=16, pady=(14, 2))
-        ctk.CTkLabel(card1, text="Pode anexar comprovantes avulsos (DARF/DAS) ou relatorios com "
-                                  "varios comprovantes no mesmo PDF (um por pagina).",
-                     font=ctk.CTkFont(FONTE, 11), text_color=COR_MUTED,
-                     justify="left").pack(anchor="w", padx=16, pady=(0, 10))
+        self._card_anexos(area)
+        self._card_execucao(area)
+        self._card_resultados(area)
 
-        fbtns = ctk.CTkFrame(card1, fg_color="transparent")
+    # ---------------------------------------------------------------
+    def _card_anexos(self, area):
+        card = ctk.CTkFrame(area, fg_color=design.COR_CARD, border_color=design.COR_BORDA,
+                             border_width=1, corner_radius=10)
+        card.pack(fill="x", pady=(0, 14))
+
+        ctk.CTkLabel(card, text="1.  Anexe os PDFs de Comprovante de Arrecadacao",
+                     font=ctk.CTkFont(design.FONTE, 16, "bold"),
+                     text_color=design.COR_TEXTO).pack(anchor="w", padx=16, pady=(14, 2))
+        ctk.CTkLabel(card, text="Pode anexar comprovantes avulsos (DARF/DAS) ou relatorios com "
+                                 "varios comprovantes no mesmo PDF (um por pagina).",
+                     font=ctk.CTkFont(design.FONTE, 13), text_color=design.COR_MUTED,
+                     justify="left", wraplength=900).pack(anchor="w", padx=16, pady=(0, 10))
+
+        fbtns = ctk.CTkFrame(card, fg_color="transparent")
         fbtns.pack(fill="x", padx=16, pady=(0, 12))
-        ctk.CTkButton(fbtns, text="+ Adicionar arquivos", height=36,
-                      fg_color=VERDE_HEC, hover_color=VERDE_ESCURO,
-                      font=ctk.CTkFont(FONTE, 12, "bold"),
+        ctk.CTkButton(fbtns, text="+ Adicionar arquivos", height=34,
+                      fg_color=design.VERDE_HEC, hover_color=design.VERDE_ESCURO,
+                      font=ctk.CTkFont(design.FONTE, 13, "bold"),
                       command=self._adicionar_arquivos).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(fbtns, text="+ Adicionar pasta", height=36,
-                      fg_color="transparent", border_width=1, border_color=VERDE_HEC,
-                      text_color=VERDE_HEC, hover_color=COR_CARD_ATIVO,
-                      font=ctk.CTkFont(FONTE, 12, "bold"),
+        ctk.CTkButton(fbtns, text="+ Adicionar pasta", height=34,
+                      fg_color="transparent", border_width=1, border_color=design.VERDE_HEC,
+                      text_color=design.VERDE_HEC, hover_color=design.COR_CARD_ATIVO,
+                      font=ctk.CTkFont(design.FONTE, 13, "bold"),
                       command=self._adicionar_pasta).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(fbtns, text="Remover selecionados", height=36,
-                      fg_color="transparent", border_width=1, border_color=CINZA_HEC,
-                      text_color=CINZA_HEC, hover_color=COR_CARD_ATIVO,
-                      font=ctk.CTkFont(FONTE, 12),
+        ctk.CTkButton(fbtns, text="Remover selecionados", height=34,
+                      fg_color="transparent", border_width=1, border_color=design.CINZA_HEC,
+                      text_color=design.CINZA_HEC, hover_color=design.COR_CARD_ATIVO,
+                      font=ctk.CTkFont(design.FONTE, 13),
                       command=self._remover_selecionados).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(fbtns, text="Limpar tudo", height=36,
-                      fg_color="transparent", border_width=1, border_color=COR_ERRO,
-                      text_color=COR_ERRO, hover_color=COR_CARD_ATIVO,
-                      font=ctk.CTkFont(FONTE, 12),
+        ctk.CTkButton(fbtns, text="Limpar tudo", height=34,
+                      fg_color="transparent", border_width=1, border_color=design.COR_ERRO,
+                      text_color=design.COR_ERRO, hover_color=design.COR_CARD_ATIVO,
+                      font=ctk.CTkFont(design.FONTE, 13),
                       command=self._limpar_tudo).pack(side="left")
 
         self._estilo_treeview()
-        frm_lista = ctk.CTkFrame(card1, fg_color=COR_FUNDO, corner_radius=6)
+        frm_lista = ctk.CTkFrame(card, fg_color=design.COR_FUNDO, corner_radius=6)
         frm_lista.pack(fill="x", padx=16, pady=(0, 16))
         self._lista = ttk.Treeview(frm_lista, columns=("arquivo",), show="headings",
                                     height=4, style="HEC.Treeview")
         self._lista.heading("arquivo", text="Arquivos anexados")
         self._lista.column("arquivo", anchor="w")
         self._lista.pack(fill="x", padx=2, pady=2)
+        for p in self._arquivos:
+            self._lista.insert("", "end", values=(p.name,))
 
-        # --- card de execucao -------------------------------------------------
-        card2 = ctk.CTkFrame(area, fg_color=COR_CARD, border_color=COR_BORDA,
-                              border_width=1, corner_radius=10)
-        card2.pack(fill="x", pady=(0, 14))
-        ctk.CTkLabel(card2, text="2.  Execute a analise",
-                     font=ctk.CTkFont(FONTE, 14, "bold"),
-                     text_color=COR_TEXTO).pack(anchor="w", padx=16, pady=(14, 8))
+    # ---------------------------------------------------------------
+    def _card_execucao(self, area):
+        card = ctk.CTkFrame(area, fg_color=design.COR_CARD, border_color=design.COR_BORDA,
+                             border_width=1, corner_radius=10)
+        card.pack(fill="x", pady=(0, 14))
+        ctk.CTkLabel(card, text="2.  Execute a analise",
+                     font=ctk.CTkFont(design.FONTE, 16, "bold"),
+                     text_color=design.COR_TEXTO).pack(anchor="w", padx=16, pady=(14, 8))
 
-        exe = ctk.CTkFrame(card2, fg_color="transparent")
+        exe = ctk.CTkFrame(card, fg_color="transparent")
         exe.pack(fill="x", padx=16, pady=(0, 14))
         self._btn_analisar = ctk.CTkButton(
-            exe, text="ANALISAR COMPROVANTES", height=46, width=260,
-            fg_color=VERDE_HEC, hover_color=VERDE_ESCURO,
-            font=ctk.CTkFont(FONTE, 13, "bold"), command=self._iniciar_analise)
+            exe, text="ANALISAR COMPROVANTES", height=44, width=260,
+            fg_color=design.VERDE_HEC, hover_color=design.VERDE_ESCURO,
+            font=ctk.CTkFont(design.FONTE, 13, "bold"), command=self._iniciar_analise)
         self._btn_analisar.pack(side="left")
-        self._progresso = ctk.CTkProgressBar(exe, progress_color=VERDE_HEC)
+        self._progresso = ctk.CTkProgressBar(exe, progress_color=design.VERDE_HEC)
         self._progresso.pack(side="left", fill="x", expand=True, padx=16)
         self._progresso.set(0)
-        self._lbl_status = ctk.CTkLabel(card2, text="Pronto para iniciar.",
-                                         font=ctk.CTkFont(FONTE, 11),
-                                         text_color=COR_MUTED)
+        self._lbl_status = ctk.CTkLabel(card, text="Pronto para iniciar.",
+                                         font=ctk.CTkFont(design.FONTE, 13),
+                                         text_color=design.COR_MUTED)
         self._lbl_status.pack(anchor="w", padx=16, pady=(0, 14))
 
-        # --- card de resultados -------------------------------------------------
-        card3 = ctk.CTkFrame(area, fg_color=COR_CARD, border_color=COR_BORDA,
-                              border_width=1, corner_radius=10)
-        card3.pack(fill="both", expand=True)
+    # ---------------------------------------------------------------
+    def _card_resultados(self, area):
+        card = ctk.CTkFrame(area, fg_color=design.COR_CARD, border_color=design.COR_BORDA,
+                             border_width=1, corner_radius=10)
+        card.pack(fill="both", expand=True)
 
-        topo = ctk.CTkFrame(card3, fg_color="transparent")
+        topo = ctk.CTkFrame(card, fg_color="transparent")
         topo.pack(fill="x", padx=16, pady=(14, 6))
         ctk.CTkLabel(topo, text="3.  Tributos extraidos, com conferencia automatica",
-                     font=ctk.CTkFont(FONTE, 14, "bold"),
-                     text_color=COR_TEXTO).pack(side="left")
-        ctk.CTkButton(topo, text="Exportar Excel", height=34, width=150,
-                      fg_color=VERDE_HEC, hover_color=VERDE_ESCURO,
-                      font=ctk.CTkFont(FONTE, 12, "bold"),
+                     font=ctk.CTkFont(design.FONTE, 16, "bold"),
+                     text_color=design.COR_TEXTO).pack(side="left")
+        ctk.CTkButton(topo, text="Exportar Excel", height=32, width=150,
+                      fg_color=design.VERDE_HEC, hover_color=design.VERDE_ESCURO,
+                      font=ctk.CTkFont(design.FONTE, 13, "bold"),
                       command=self._exportar).pack(side="right")
-        ctk.CTkButton(topo, text="Abrir pasta", height=34, width=110,
-                      fg_color="transparent", border_width=1, border_color=CINZA_HEC,
-                      text_color=CINZA_HEC, hover_color=COR_CARD_ATIVO,
-                      font=ctk.CTkFont(FONTE, 12),
+        ctk.CTkButton(topo, text="Abrir pasta", height=32, width=110,
+                      fg_color="transparent", border_width=1, border_color=design.CINZA_HEC,
+                      text_color=design.CINZA_HEC, hover_color=design.COR_CARD_ATIVO,
+                      font=ctk.CTkFont(design.FONTE, 13),
                       command=self._abrir_pasta_exportacao).pack(side="right", padx=(0, 8))
 
-        self._lbl_sumario = ctk.CTkLabel(card3, text="", font=ctk.CTkFont(FONTE, 11),
-                                          text_color=COR_MUTED, anchor="w")
+        self._lbl_sumario = ctk.CTkLabel(card, text="", font=ctk.CTkFont(design.FONTE, 13),
+                                          text_color=design.COR_MUTED, anchor="w")
         self._lbl_sumario.pack(fill="x", padx=16, pady=(0, 8))
 
-        frm_tree = ctk.CTkFrame(card3, fg_color=COR_FUNDO, corner_radius=6)
+        frm_tree = ctk.CTkFrame(card, fg_color=design.COR_FUNDO, corner_radius=6)
         frm_tree.pack(fill="both", expand=True, padx=16, pady=(0, 16))
 
         cols = [c for c, _, _ in COLUNAS_TABELA]
@@ -262,23 +200,24 @@ class App(ctk.CTk):
             self._tree.heading(c, text=h)
             self._tree.column(c, width=w, minwidth=45, anchor="w")
 
-        self._tree.tag_configure("divergente", foreground=COR_ERRO)
-        self._tree.tag_configure("erro", foreground=COR_ALERTA)
+        self._tree.tag_configure("divergente", foreground=design.COR_ERRO)
+        self._tree.tag_configure("erro", foreground=design.COR_ALERTA)
 
-        self._pasta_exportacao = None
-        self._last_export_path = None
+        for r in self._resultados:
+            self._adicionar_linha(r)
+        self._atualizar_sumario()
 
     # ---------------------------------------------------------------
     def _estilo_treeview(self):
         style = ttk.Style()
         style.theme_use("clam")
-        style.configure("HEC.Treeview", background=COR_FUNDO, fieldbackground=COR_FUNDO,
-                         foreground=COR_TEXTO, font=(FONTE, 9), rowheight=24, borderwidth=0)
-        style.configure("HEC.Treeview.Heading", background=COR_FUNDO_MENU,
-                         foreground=VERDE_HEC, font=(FONTE, 9, "bold"), relief="flat")
-        style.map("HEC.Treeview", background=[("selected", COR_CARD_ATIVO)],
-                   foreground=[("selected", COR_TEXTO)])
-        style.map("HEC.Treeview.Heading", background=[("active", COR_FUNDO_MENU)])
+        style.configure("HEC.Treeview", background=design.COR_FUNDO, fieldbackground=design.COR_FUNDO,
+                         foreground=design.COR_TEXTO, font=(design.FONTE, 9), rowheight=24, borderwidth=0)
+        style.configure("HEC.Treeview.Heading", background=design.COR_FUNDO_MENU,
+                         foreground=design.VERDE_HEC, font=(design.FONTE, 9, "bold"), relief="flat")
+        style.map("HEC.Treeview", background=[("selected", design.COR_CARD_ATIVO)],
+                   foreground=[("selected", design.COR_TEXTO)])
+        style.map("HEC.Treeview.Heading", background=[("active", design.COR_FUNDO_MENU)])
 
     # ---------------------------------------------------------------
     def _adicionar_arquivos(self):
@@ -301,7 +240,6 @@ class App(ctk.CTk):
                 self._lista.insert("", "end", values=(p.name,))
                 existentes.add(str(p))
                 novos += 1
-        self._atualizar_resumo_menu()
         if novos:
             self._lbl_status.configure(text=f"{novos} arquivo(s) adicionado(s). Total: {len(self._arquivos)}.")
 
@@ -310,7 +248,6 @@ class App(ctk.CTk):
             idx = self._lista.index(item)
             self._lista.delete(item)
             del self._arquivos[idx]
-        self._atualizar_resumo_menu()
 
     def _limpar_tudo(self):
         self._arquivos.clear()
@@ -319,11 +256,7 @@ class App(ctk.CTk):
         self._tree.delete(*self._tree.get_children())
         self._resultados.clear()
         self._lbl_sumario.configure(text="")
-        self._atualizar_resumo_menu()
         self._lbl_status.configure(text="Lista limpa.")
-
-    def _atualizar_resumo_menu(self):
-        self._lbl_resumo_menu.configure(text=f"{len(self._arquivos)} arquivo(s)\nanexado(s).")
 
     # ---------------------------------------------------------------
     def _iniciar_analise(self):
@@ -357,17 +290,12 @@ class App(ctk.CTk):
     def _finalizar_analise(self):
         for r in self._resultados:
             self._adicionar_linha(r)
+        self._atualizar_sumario()
 
         total_linhas = len(self._resultados)
         com_erro = sum(1 for r in self._resultados if r.get("erro"))
         divergentes = sum(1 for r in self._resultados if r.get("confere") == "DIVERGENTE")
         ok = total_linhas - com_erro - divergentes
-
-        resumo = (f"{total_linhas} linha(s) de tributo em {len(self._arquivos)} arquivo(s)   ·   "
-                  f"{ok} conferida(s) OK   ·   {divergentes} divergente(s)")
-        if com_erro:
-            resumo += f"   ·   {com_erro} pagina(s) com erro/aviso"
-        self._lbl_sumario.configure(text=resumo)
 
         if divergentes:
             messagebox.showwarning(
@@ -378,6 +306,19 @@ class App(ctk.CTk):
         self._btn_analisar.configure(state="normal", text="ANALISAR COMPROVANTES")
         self._lbl_status.configure(
             text=f"Analise concluida. {ok} OK, {divergentes} divergente(s), {com_erro} com erro.")
+
+    def _atualizar_sumario(self):
+        total_linhas = len(self._resultados)
+        if not total_linhas:
+            return
+        com_erro = sum(1 for r in self._resultados if r.get("erro"))
+        divergentes = sum(1 for r in self._resultados if r.get("confere") == "DIVERGENTE")
+        ok = total_linhas - com_erro - divergentes
+        resumo = (f"{total_linhas} linha(s) de tributo em {len(self._arquivos)} arquivo(s)   ·   "
+                  f"{ok} conferida(s) OK   ·   {divergentes} divergente(s)")
+        if com_erro:
+            resumo += f"   ·   {com_erro} pagina(s) com erro/aviso"
+        self._lbl_sumario.configure(text=resumo)
 
     def _adicionar_linha(self, r):
         def v(c):

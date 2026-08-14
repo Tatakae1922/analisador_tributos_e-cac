@@ -14,7 +14,7 @@ OPCAO RAPIDA  (RECOMENDADA - abre em poucos segundos)
 ------------------------------------------------------
 Gera uma PASTA. Distribua a pasta inteira.
 
-python -m PyInstaller --onedir --windowed --name AnalisadorTributos_HEC_vX.Y --icon logo_hec.ico --add-data "logo.png;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
+python -m PyInstaller --onedir --windowed --name AnalisadorTributos_HEC_vX.Y --icon logo_hec.ico --add-data "logo.png;." --add-data "logo_hec.ico;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --hidden-import DESIGN_BASE_HEC --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
 
 Resultado:  dist\AnalisadorTributos_HEC_vX.Y\AnalisadorTributos_HEC_vX.Y.exe
 
@@ -23,7 +23,7 @@ OPCAO ARQUIVO UNICO  (mais facil de enviar, porem LENTA para abrir)
 ----------------------------------------------------------------------
 Gera UM arquivo.
 
-python -m PyInstaller --onefile --windowed --name AnalisadorTributos_HEC_vX.Y --icon logo_hec.ico --add-data "logo.png;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
+python -m PyInstaller --onefile --windowed --name AnalisadorTributos_HEC_vX.Y --icon logo_hec.ico --add-data "logo.png;." --add-data "logo_hec.ico;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --hidden-import DESIGN_BASE_HEC --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
 
 Resultado:  dist\AnalisadorTributos_HEC_vX.Y.exe
 
@@ -32,7 +32,7 @@ VERSAO DE DIAGNOSTICO  (quando o programa abre e fecha sozinho)
 ---------------------------------------------------------------
 Sem --windowed, a janela preta fica aberta mostrando o erro.
 
-python -m PyInstaller --onedir --name Teste --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos AnalisadorTributosHEC.py
+python -m PyInstaller --onedir --name Teste --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --hidden-import DESIGN_BASE_HEC AnalisadorTributosHEC.py
 
 
 LIMPAR OS TEMPORARIOS  (opcional, depois de gerar)

@@ -27,7 +27,7 @@ echo       OK.
 echo.
 
 echo [2/4] Gerando o executavel %NOME%.exe ...
-python -m PyInstaller --onedir --windowed --name %NOME% --icon logo_hec.ico --add-data "logo.png;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
+python -m PyInstaller --onedir --windowed --name %NOME% --icon logo_hec.ico --add-data "logo.png;." --add-data "logo_hec.ico;." --collect-all customtkinter --collect-all pdfplumber --hidden-import motor_tributos --hidden-import DESIGN_BASE_HEC --exclude-module pyarrow --exclude-module matplotlib --exclude-module scipy --exclude-module IPython --exclude-module notebook --exclude-module PyQt5 --exclude-module PySide2 --exclude-module PySide6 --exclude-module PyQt6 --exclude-module tornado --exclude-module pytest AnalisadorTributosHEC.py
 
 if not exist "dist\%NOME%\%NOME%.exe" (
     echo.

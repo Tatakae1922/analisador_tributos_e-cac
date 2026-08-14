@@ -58,7 +58,9 @@ GitHub. Os comandos do PyInstaller usados estao documentados em
 
 - `AnalisadorTributosHEC.py` — interface grafica (customtkinter).
 - `motor_tributos.py` — motor de extracao (regex sobre o texto do PDF).
-- `logo.png` / `logo_hec.ico` — identidade visual HEC.
+- `DESIGN_BASE_HEC.py` — base de design padrao HEC (menu, tema
+  claro/escuro, paleta), reaproveitada dos demais programas HEC.
+- `logo.png` / `logo_hec.ico` — identidade visual HEC (alta resolucao).
 - `ATUALIZAR.bat` — gera o executavel e publica no GitHub.
 - `Abrir_AnalisadorTributos.bat` — atalho para rodar via servidor.
 - `COMANDO_GERAR.txt` — comandos do PyInstaller documentados.
